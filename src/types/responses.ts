@@ -41,7 +41,7 @@ import type {
   InfluencerEngagementSeedCoverage,
   InfluencerEngagementSeedPost,
 } from './influencer-engagement'
-import type { PersonResult } from './people'
+import type { PersonResult, WarmPathsParams } from './people'
 
 export type {
   AccountMonitorCard,
@@ -430,6 +430,16 @@ export interface ValidatedCandidate {
   anyUniversalUncertain?: boolean
   /** Explicit alias for anyUniversalUncertain covering every hard criterion. */
   anyHardUncertain?: boolean
+  /** Committee search: this person is in the CRM read for `crmUserId`. */
+  inCrm?: boolean
+  /** Committee search: what the CRM records say; null when not in the CRM. */
+  crm?: {
+    onDeal: boolean
+    lastEngagedAt: string | null
+    lastContactedAt: string | null
+    fields: string[]
+    recordUrls: string[]
+  } | null
   /**
    * True when promoted from excluded to meet the requested count despite failing hard
    * criteria. This is useful for display and auditing but no longer forces a lower rank tier.
@@ -706,6 +716,7 @@ export type SpecializedAgentType =
   | 'person_intelligence'
   | 'account_monitor'
   | 'committee_search'
+  | 'linkedin_warm_paths'
   | (string & {})
 
 /**
@@ -1113,6 +1124,13 @@ export interface CommitteeSearchParams {
    * kept, with the leaders above them. Default false: no chart.
    */
   orgChart?: boolean
+  /**
+   * Whose CRM to read for the account's contacts, checked against the
+   * requesting user; the same field as the company report and monitor.
+   * CRM contacts with a cached LinkedIn profile are judged like everyone
+   * else; found people are marked `inCrm`.
+   */
+  crmUserId?: string
 }
 
 /** One job post from a team that does the focus's work (snake_case, unconverted). */
@@ -2063,7 +2081,8 @@ export interface CreateResponseRequest {
    * Known agents: 'quick_people_search', 'deep_people_search', 'people_scoring',
    * 'competitor_post_engagement', 'competitor_rep_engagement',
    * 'content_intelligence', 'engagement_expansion', 'influencer_engagement',
-   * 'company_intelligence', 'person_intelligence', 'account_monitor', 'committee_search'
+   * 'company_intelligence', 'person_intelligence', 'account_monitor', 'committee_search',
+   * 'linkedin_warm_paths'
    * Accepts any string to support future agents without SDK updates
    */
   specializedAgent?: SpecializedAgentType
@@ -2072,9 +2091,15 @@ export interface CreateResponseRequest {
    *
    * `account_monitor` takes {@link AccountMonitorParams}, which is a CLOSED
    * shape. `committee_search` takes {@link CommitteeSearchParams}: reviewed
-   * criteria, or none so the message is the request. Other agents take the open {@link SpecializedAgentParams} bag.
+   * criteria, or none so the message is the request.
+   * `linkedin_warm_paths` takes {@link WarmPathsParams}.
+   * Other agents take the open {@link SpecializedAgentParams} bag.
    */
-  specializedAgentParams?: SpecializedAgentParams | AccountMonitorParams | CommitteeSearchParams
+  specializedAgentParams?:
+    | SpecializedAgentParams
+    | AccountMonitorParams
+    | CommitteeSearchParams
+    | WarmPathsParams
 }
 
 export interface ProgressEntry {

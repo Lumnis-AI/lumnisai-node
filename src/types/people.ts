@@ -285,3 +285,88 @@ export interface LinkedInProfilePreview {
 export interface LinkedInProfilesPreviewResponse {
   profiles: LinkedInProfilePreview[]
 }
+
+/** Parameters for {@link ResponsesResource.linkedinWarmPaths}: who can introduce the user. */
+export interface WarmPathsParams {
+  /** LinkedIn profile URLs or provider IDs of the people to reach. */
+  people: string[]
+  /** Optional: only these people (URLs or provider IDs) count as paths, plus teammates. Not allowed with `savedOnly`. */
+  introducers?: string[]
+  /**
+   * Emails of the organization's members, for teammate paths. Build this on
+   * your own server from membership records; never take it from a browser.
+   */
+  teamMembers?: string[]
+  /** Only teammates already connected (default). Free; makes 0 LinkedIn calls. Set false for live LinkedIn lookups. @default true */
+  savedOnly?: boolean
+}
+
+/** One person who can introduce the user. Unscored paths have null scores. */
+export interface WarmPath {
+  name: string | null
+  linkedinUrl: string | null
+  providerId: string | null
+  source: 'shared_connection' | 'your_list' | 'teammate'
+  /** The introducer's current role, when known. */
+  headline?: string | null
+  currentTitle?: string | null
+  currentCompany?: string | null
+  /** When the introducer is a teammate: their tie to this person (connected since, whether they have messaged). */
+  teammate: Record<string, any> | null
+  /** The user's own history with this introducer, if any. */
+  youKnowThem: Record<string, any> | null
+  closenessScore: number | null
+  strength: 'strong' | 'medium' | 'weak' | 'none' | null
+  evidence: string[]
+  reasoning?: string | null
+}
+
+export interface WarmPathsPerson {
+  name: string | null
+  linkedinUrl: string | null
+  providerId: string | null
+  headline: string | null
+  currentTitle: string | null
+  currentCompany: string | null
+  networkDistance: string | null
+  /** For the user's direct connections: the user's own history with them. */
+  youKnowThem?: Record<string, any> | null
+  sharedConnections: {
+    status: string | null
+    count: number | null
+    reason: string | null
+    /** Some of the people you both know. */
+    people?: Array<{ name: string | null, linkedinUrl: string | null }>
+  }
+  /** Closest first. */
+  warmPaths: WarmPath[]
+}
+
+/** People grouped by current company, with how many people each introducer reaches. */
+export interface WarmPathsAccount {
+  account: string
+  people: Array<{
+    name: string | null
+    linkedinUrl: string | null
+    title: string | null
+    bestIntroducer: string | null
+    closenessScore: number | null
+  }>
+  introducers: Record<string, number>
+  reachable: number
+}
+
+/**
+ * The answer: `structuredResponse` of a finished `linkedin_warm_paths`
+ * response. Nothing is sent.
+ */
+export interface WarmPathsResult {
+  api: 'sales_navigator' | 'classic' | null
+  people: WarmPathsPerson[]
+  accounts: WarmPathsAccount[]
+  /** Inputs that couldn't be checked, with a reason. */
+  skipped: Array<{ input: string, reason: string }>
+  stats: Record<string, any>
+  /** People to charge for: those with at least one warm path. Always 0 for `savedOnly`. */
+  billablePeople: number
+}

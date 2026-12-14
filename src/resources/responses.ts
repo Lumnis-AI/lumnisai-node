@@ -26,6 +26,7 @@ import type {
 } from '../types/content-intelligence'
 import type { EngagementExpansionOptions } from '../types/engagement-expansion'
 import type { InfluencerEngagementOptions } from '../types/influencer-engagement'
+import type { WarmPathsParams } from '../types/people'
 import type {
   AddAndRunCriterionRequest,
   ArtifactsListResponse,
@@ -2685,6 +2686,41 @@ export class ResponsesResource {
       specializedAgent: 'person_intelligence',
       specializedAgentParams: params,
     })
+  }
+
+  /**
+   * Who can introduce the user to these people, closest first. Sends nothing.
+   *
+   * Runs in the background like other agents: poll with `get()` and read the
+   * answer from `structuredResponse` as {@link WarmPathsResult}. `savedOnly`
+   * defaults to `true`, returning teammates already connected at no charge; set
+   * `savedOnly: false` to run live LinkedIn lookups and charge for
+   * `billablePeople`. People that couldn't be checked come back in `skipped`.
+   * When the user's LinkedIn can't be used, the response fails and
+   * `error.errorCode` is `linkedin_not_connected`, `linkedin_reconnect` or
+   * `sales_navigator_required`.
+   *
+   * @param userId - The user (ID or email) to find introductions for.
+   * @param params - The people to reach, plus optional introducers, team
+   *   member emails and `savedOnly` (defaults to `true`).
+   */
+  async linkedinWarmPaths(
+    userId: string,
+    params: WarmPathsParams,
+    options?: Pick<RequestOptions, 'idempotencyKey'>,
+  ): Promise<CreateResponseResponse> {
+    if (typeof userId !== 'string' || !userId.trim())
+      throw new ValidationError('userId is required for linkedinWarmPaths')
+    if (!params.people?.length)
+      throw new ValidationError('Supply at least one person', { code: 'INVALID_PEOPLE_COUNT' })
+    if ((params.savedOnly ?? true) && params.introducers?.length)
+      throw new ValidationError('introducers can\'t be combined with savedOnly')
+    return this.create({
+      messages: [{ role: 'user', content: 'Who can introduce me to these people?' }],
+      userId,
+      specializedAgent: 'linkedin_warm_paths',
+      specializedAgentParams: params,
+    }, options)
   }
 
   /**

@@ -83,4 +83,37 @@ describe('linkedIn network SDK', () => {
     await expect(responses.create({ messages: [{ role: 'user', content: 'Persona' }], userId: 'actor', specializedAgent: 'deep_people_search', specializedAgentParams: { linkedinNetwork: { teamMembers: [1] } } as any })).rejects.toThrow('teamMembers')
     expect(post).toHaveBeenCalledTimes(2)
   })
+
+  it('asks who can introduce the user through a background response', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ response_id: 'response' }), { headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const responses = new ResponsesResource(new Http({ baseUrl: 'https://test.invalid', maxRetries: 0 }))
+    await responses.linkedinWarmPaths('actor@example.com', { people: ['https://linkedin.com/in/x'], teamMembers: ['a@org.com'] })
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toContain('/responses')
+    expect(JSON.parse(init.body)).toMatchObject({
+      user_id: 'actor@example.com',
+      specialized_agent: 'linkedin_warm_paths',
+      specialized_agent_params: { people: ['https://linkedin.com/in/x'], team_members: ['a@org.com'] },
+    })
+
+    await responses.linkedinWarmPaths('actor@example.com', { people: ['x'], introducers: ['y'], savedOnly: false })
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+      user_id: 'actor@example.com',
+      specialized_agent: 'linkedin_warm_paths',
+      specialized_agent_params: { people: ['x'], introducers: ['y'], saved_only: false },
+    })
+  })
+
+  it('checks warm-paths input before HTTP', async () => {
+    const post = vi.fn().mockResolvedValue({ responseId: 'response' })
+    const responses = new ResponsesResource({ post } as unknown as Http)
+    await expect(responses.linkedinWarmPaths(' ', { people: ['x'] })).rejects.toThrow('userId')
+    await expect(responses.linkedinWarmPaths('actor', { people: [] })).rejects.toThrow('at least one')
+    await expect(responses.linkedinWarmPaths('actor', { people: ['x'], introducers: ['y'] })).rejects.toThrow('savedOnly')
+    await expect(responses.linkedinWarmPaths('actor', { people: ['x'], introducers: ['y'], savedOnly: true })).rejects.toThrow('savedOnly')
+    expect(post).not.toHaveBeenCalled()
+    await expect(responses.linkedinWarmPaths('actor', { people: ['x'], introducers: ['y'], savedOnly: false })).resolves.toEqual({ responseId: 'response' })
+    expect(post).toHaveBeenCalledOnce()
+  })
 })
