@@ -299,6 +299,12 @@ export interface WarmPathsParams {
   teamMembers?: string[]
   /** Only teammates already connected (default). Free; makes 0 LinkedIn calls. Set false for live LinkedIn lookups. @default true */
   savedOnly?: boolean
+  /**
+   * Optional target company: name, domain or LinkedIn company URL. With
+   * `savedOnly: false`, finds 2nd-degree people there in one search instead
+   * of one profile view per person.
+   */
+  company?: string
 }
 
 /** One person who can introduce the user. Unscored paths have null scores. */

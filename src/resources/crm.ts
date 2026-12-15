@@ -23,6 +23,8 @@ import type {
   CrmMatchBatchRequest,
   CrmMatchBatchResponse,
   CrmProvider,
+  CrmRecentActivityRequest,
+  CrmRecentActivityResponse,
   CrmSyncProspectRequest,
   CrmSyncProspectResponse,
 } from '../types/crm'
@@ -173,6 +175,30 @@ export class CrmResource {
       // `fields` is keyed by CRM property names; keep them as sent.
       { passthroughKeys: ['fields'] },
     )
+  }
+
+  /**
+   * One person's newest CRM activity across every connected CRM, newest
+   * first: kind, date and teammate only, never subjects or bodies. Find the
+   * person by `linkedinUrl`, by `crmRecordIds`, or both.
+   *
+   * A missing person or CRM does not throw; check `status` instead. Sending
+   * neither `linkedinUrl` nor record ids is a `422`.
+   *
+   * @example
+   * ```typescript
+   * const { status, items } = await client.crm.recentActivity({
+   *   userId: 'owner@example.com',
+   *   linkedinUrl: 'https://www.linkedin.com/in/jane-doe/',
+   *   crmRecordIds: { hubspot: ['101'] },
+   *   limit: 3,
+   * })
+   * if (status === 'ready')
+   *   items.forEach(i => console.log(i.kind, i.at, i.who))
+   * ```
+   */
+  async recentActivity(data: CrmRecentActivityRequest): Promise<CrmRecentActivityResponse> {
+    return this.http.post<CrmRecentActivityResponse>('/crm/activity/recent', data)
   }
 
   /**

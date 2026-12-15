@@ -277,6 +277,14 @@ export interface CrmAccountContextPersonPresence {
   displayName: string
   recordUrl?: string | null
   relationshipClass: string
+  /**
+   * UTC ISO dates of this person's latest CRM activity by kind. Null when the
+   * CRM has none of that kind; absent from older backends.
+   */
+  lastRepliedAt?: string | null
+  lastMeetingAt?: string | null
+  lastContactedAt?: string | null
+  lastSalesActivityAt?: string | null
 }
 
 export interface CrmAccountContextPersonPreview {
@@ -358,6 +366,53 @@ export interface CrmAccountContextBatchResponse {
   results: CrmAccountContextResult[]
   accounts: CrmAccountContextDetail[]
   providerCoverage: CrmAccountContextProviderCoverage[]
+}
+
+// ==================== recent activity ====================
+
+/** Known CRM record ids of one person, per provider (up to 5 each). */
+export interface CrmRecentActivityRecordIds {
+  hubspot?: string[]
+  attio?: string[]
+}
+
+/**
+ * One person's latest CRM activity. Give `linkedinUrl`, `crmRecordIds`, or
+ * both; the API rejects a request with neither.
+ */
+export interface CrmRecentActivityRequest {
+  /** UUID or email of the CRM owner whose CRM is read. */
+  userId: string
+  linkedinUrl?: string
+  crmRecordIds?: CrmRecentActivityRecordIds
+  /** How many items to return, 1 to 20. @default 5 */
+  limit?: number
+}
+
+export type CrmRecentActivityKind = 'meeting' | 'call' | 'email' | 'note' | 'task' | 'other'
+
+/**
+ * One logged activity: what kind, when, and which teammate did it. Never
+ * carries subjects, bodies or note text.
+ */
+export interface CrmRecentActivityItem {
+  provider: CrmProvider
+  kind: CrmRecentActivityKind
+  /** UTC ISO date. */
+  at: string
+  /** Teammate who did it; null when unknown. */
+  who?: string | null
+}
+
+/**
+ * `ready`: items, newest first (may be empty). `not_in_crm`: person not found.
+ * `no_crm`: no CRM connected. `unavailable`: the CRM could not be read.
+ */
+export type CrmRecentActivityStatus = 'ready' | 'not_in_crm' | 'no_crm' | 'unavailable'
+
+export interface CrmRecentActivityResponse {
+  status: CrmRecentActivityStatus
+  items: CrmRecentActivityItem[]
 }
 
 // ==================== company reads ====================

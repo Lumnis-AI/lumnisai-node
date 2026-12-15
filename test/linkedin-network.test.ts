@@ -105,6 +105,14 @@ describe('linkedIn network SDK', () => {
     })
   })
 
+  it('sends the warm-paths target company', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ response_id: 'response' }), { headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const responses = new ResponsesResource(new Http({ baseUrl: 'https://test.invalid', maxRetries: 0 }))
+    await responses.linkedinWarmPaths('actor@example.com', { people: ['x'], savedOnly: false, company: 'acme.com' })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).specialized_agent_params).toEqual({ people: ['x'], saved_only: false, company: 'acme.com' })
+  })
+
   it('checks warm-paths input before HTTP', async () => {
     const post = vi.fn().mockResolvedValue({ responseId: 'response' })
     const responses = new ResponsesResource({ post } as unknown as Http)
